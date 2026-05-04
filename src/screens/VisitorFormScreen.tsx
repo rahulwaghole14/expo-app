@@ -35,8 +35,11 @@ import {
   FlatList,
 
   TouchableWithoutFeedback,
-
+  Pressable,
+  Alert,
 } from 'react-native';
+import DateTimePicker from '@react-native-community/datetimepicker';
+import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 
 
 
@@ -132,7 +135,7 @@ const testSuggestions: PhoneSuggestion[] = [
 
   {
 
-    id: 'test-2', 
+    id: 'test-2',
 
     phone: '9123456789',
 
@@ -270,7 +273,7 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
     };
 
-    
+
 
     fetchToken();
 
@@ -319,9 +322,8 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
 
   const [followUpDate, setFollowUpDate] = useState('');
-
-
-
+  const [date, setDate] = useState(new Date());
+  const [showDatePicker, setShowDatePicker] = useState(false);
   const [loading, setLoading] = useState(false);
 
 
@@ -354,10 +356,10 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
 
 
+  const [logoutConfirmVisible, setLogoutConfirmVisible] = useState(false);
+
   const [alert, setAlert] = useState<{
-
     visible: boolean;
-
     title: string;
 
     message: string;
@@ -396,7 +398,7 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
     console.log('fetchPhoneSuggestions called with:', query);
 
-    
+
 
     if (!query || query.length < 5) {
 
@@ -416,7 +418,7 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
     setLoadingSuggestions(true);
 
-    
+
 
     try {
 
@@ -424,7 +426,7 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
       console.log('Fetching suggestions from:', url);
 
-      
+
 
       const response = await fetch(url, {
 
@@ -444,7 +446,7 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
       console.log('Response ok:', response.ok);
 
-      
+
 
       if (!response.ok) {
 
@@ -452,7 +454,7 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
       }
 
-      
+
 
       const data = await response.json();
 
@@ -508,7 +510,7 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
         });
 
-        
+
 
         console.log('Processed phone suggestions:', phoneSuggestions);
 
@@ -532,7 +534,7 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
       console.log('Error details:', JSON.stringify(error, null, 2));
 
-      
+
 
       // Don't use fallback test data - show real error
 
@@ -540,7 +542,7 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
       setShowSuggestions(false);
 
-      
+
 
       // Optional: Show error message to user
 
@@ -596,7 +598,7 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
     console.log('Suggestion selected:', suggestion);
 
-    
+
 
     // Get token for API call
 
@@ -608,7 +610,7 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
     }
 
-    
+
 
     try {
 
@@ -618,7 +620,7 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
       console.log('Fetching complete visitor details from:', url);
 
-      
+
 
       const response = await fetch(url, {
 
@@ -638,7 +640,7 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
       console.log('Visitor details response status:', response.status);
 
-      
+
 
       if (response.ok) {
 
@@ -670,7 +672,7 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
           setNotes(''); // Keep empty as requested
 
-          
+
 
           setPhoneChecked(true);
 
@@ -678,9 +680,9 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
           setSuggestions([]);
 
-          
 
-          showAlert('✅ Perfect!', 'Complete visitor details auto-filled from database!', 'success', 'circle-only');
+
+          showAlert('âœ… Perfect!', 'Complete visitor details auto-filled from database!', 'success', 'circle-only');
 
         } else {
 
@@ -704,7 +706,7 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
           setNotes('');
 
-          
+
 
           setPhoneChecked(true);
 
@@ -712,9 +714,9 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
           setSuggestions([]);
 
-          
 
-          showAlert('✅ Great!', 'Visitor details auto-filled!', 'success', 'circle-only');
+
+          showAlert('âœ… Great!', 'Visitor details auto-filled!', 'success', 'circle-only');
 
         }
 
@@ -728,7 +730,7 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
       console.log('Error fetching visitor details:', error);
 
-      
+
 
       // Fallback to suggestion data if API call fails
 
@@ -750,7 +752,7 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
       setNotes('');
 
-      
+
 
       setPhoneChecked(true);
 
@@ -758,9 +760,9 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
       setSuggestions([]);
 
-      
 
-      showAlert('✅ Auto-filled!', 'Visitor details auto-filled!', 'success', 'circle-only');
+
+      showAlert('âœ… Auto-filled!', 'Visitor details auto-filled!', 'success', 'circle-only');
 
     }
 
@@ -804,31 +806,33 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
   };
 
+  const onDateChange = (event: any, selectedDate?: Date) => {
+
+    const currentDate = selectedDate || date;
+
+    setShowDatePicker(Platform.OS === 'ios');
+
+    setDate(currentDate);
 
 
-  const handleDateChange = (text: string) => {
 
-    // Auto-format YYYY-MM-DD
+    // Format the date to YYYY-MM-DD
 
-    let formatted = text.replace(/[^\d]/g, ''); // Remove non-digits
+    const year = currentDate.getFullYear();
 
-    
+    const month = String(currentDate.getMonth() + 1).padStart(2, '0');
 
-    if (formatted.length >= 5) {
+    const day = String(currentDate.getDate()).padStart(2, '0');
 
-      formatted = formatted.slice(0, 4) + '-' + formatted.slice(4);
+    setFollowUpDate(`${year}-${month}-${day}`);
 
-    }
+  };
 
-    if (formatted.length >= 8) {
 
-      formatted = formatted.slice(0, 7) + '-' + formatted.slice(7, 11);
 
-    }
+  const showDatepicker = () => {
 
-    
-
-    setFollowUpDate(formatted);
+    setShowDatePicker(true);
 
   };
 
@@ -836,19 +840,25 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
   const handleQuickDateSelect = (days: number) => {
 
-    const date = new Date();
+    const newDate = new Date();
 
-    date.setDate(date.getDate() + days);
+    newDate.setDate(newDate.getDate() + days);
 
-    const year = date.getFullYear();
+    setDate(newDate);
 
-    const month = String(date.getMonth() + 1).padStart(2, '0');
 
-    const day = String(date.getDate()).padStart(2, '0');
+
+    const year = newDate.getFullYear();
+
+    const month = String(newDate.getMonth() + 1).padStart(2, '0');
+
+    const day = String(newDate.getDate()).padStart(2, '0');
 
     setFollowUpDate(`${year}-${month}-${day}`);
 
   };
+
+
 
 
 
@@ -860,7 +870,7 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
       ...data,
 
-      follow_up_date: data.follow_up_date 
+      follow_up_date: data.follow_up_date
 
         ? data.follow_up_date.split('T')[0]  // Convert ISO to YYYY-MM-DD
 
@@ -882,7 +892,7 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
     }
 
-    
+
 
     // Handle different mobile date formats
 
@@ -894,7 +904,7 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
     }
 
-    
+
 
     // Return in YYYY-MM-DD format (ISO date without time)
 
@@ -904,7 +914,7 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
 
 
-  
+
 
   useEffect(() => {
 
@@ -934,7 +944,7 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
 
 
-      showAlert('📱 Invalid Phone', 'Please enter a valid phone number', 'error', 'bounce');
+      showAlert('ðŸ“± Invalid Phone', 'Please enter a valid phone number', 'error', 'bounce');
 
 
 
@@ -970,7 +980,7 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
 
 
-      
+
 
 
 
@@ -1062,7 +1072,7 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
 
 
-        
+
 
 
 
@@ -1070,7 +1080,7 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
 
 
-        showAlert('✅ Found!', 'Visitor details found and auto-filled!', 'success', 'slide');
+        showAlert('âœ… Found!', 'Visitor details found and auto-filled!', 'success', 'slide');
 
 
 
@@ -1118,7 +1128,7 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
 
 
-        showAlert('✅ Not Found', 'No existing visitor found. Please register new visitor.', 'info', 'bounce');
+        showAlert('âœ… Not Found', 'No existing visitor found. Please register new visitor.', 'info', 'bounce');
 
 
 
@@ -1134,7 +1144,7 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
 
 
-      showAlert('🔥 Network Error', `Failed to check phone: ${error.message}`, 'error', 'bounce');
+      showAlert('ðŸ”¥ Network Error', `Failed to check phone: ${error.message}`, 'error', 'bounce');
 
 
 
@@ -1190,6 +1200,19 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
 
 
+  const handleLogout = () => {
+    setLogoutConfirmVisible(true);
+  };
+
+  const handleConfirmLogout = async () => {
+    try {
+      await Keychain.resetGenericPassword();
+      navigation.navigate('Login');
+    } catch (error) {
+      navigation.navigate('Login');
+    }
+  };
+
   const handleSubmit = async () => {
 
 
@@ -1202,7 +1225,7 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
     console.log('Token length:', currentToken?.length || 0);
 
-    
+
 
     // Try to get fresh token if currentToken is null
 
@@ -1226,7 +1249,7 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
     }
 
-    
+
 
     // Check if user has valid token
 
@@ -1236,13 +1259,13 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
       // Temporary bypass until Render deployment is complete
 
-      // showAlert('🔐 Authentication Required', 'Please login again to get a valid token', 'error');
+      // showAlert('ðŸ” Authentication Required', 'Please login again to get a valid token', 'error');
 
       // return;
 
     }
 
-    
+
 
     console.log('Using token for API call:', finalToken ? finalToken.substring(0, 20) + '...' : 'no token');
 
@@ -1252,7 +1275,7 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
 
 
-      showAlert('⚠️ Missing Info', 'Full Name, Phone, and Interests are required', 'warning');
+      showAlert('âš ï¸ Missing Info', 'Full Name, Phone, and Interests are required', 'warning');
 
 
 
@@ -1268,53 +1291,45 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
     if (!followUpDate || followUpDate.trim() === '') {
 
-      showAlert('📅 Date Required', 'Follow-up date is required', 'warning');
+      showAlert('ðŸ“… Date Required', 'Follow-up date is required', 'warning');
 
       return;
 
     }
 
-  console.log('Is empty string?', followUpDate.trim() === '');
+    console.log('Is empty string?', followUpDate.trim() === '');
 
-  console.log('========================');
-
-
-
-  // Test API connectivity before submission
-
-  console.log('🔍 Testing API connectivity...');
-
-  try {
-
-    const testResponse = await fetch(`${API_URL}/health`, {
-
-      method: 'GET',
-
-      headers: { 'Content-Type': 'application/json' }
-
-    });
-
-    console.log('🔍 Health check status:', testResponse.status);
-
-    console.log('🔍 Health check ok:', testResponse.ok);
-
-  } catch (testError) {
-
-    console.error('❌ API connectivity test failed:', testError);
-
-    showAlert('🔌 Connection Failed', 'Cannot connect to server. Please check your connection.', 'error');
-
-    return;
-
-  }
+    console.log('========================');
 
 
 
+    // Test API connectivity before submission
 
+    console.log('ðŸ” Testing API connectivity...');
 
+    try {
 
+      const testResponse = await fetch(`${API_URL}/health`, {
 
-  setLoading(true);
+        method: 'GET',
+
+        headers: { 'Content-Type': 'application/json' }
+
+      });
+
+      console.log('ðŸ” Health check status:', testResponse.status);
+
+      console.log('ðŸ” Health check ok:', testResponse.ok);
+
+    } catch (testError) {
+
+      console.error('âŒ API connectivity test failed:', testError);
+
+      showAlert('ðŸ”Œ Connection Failed', 'Cannot connect to server. Please check your connection.', 'error');
+
+      return;
+
+    }
 
 
 
@@ -1322,15 +1337,7 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
 
 
-  try {
-
-
-
-    // ✅ STEP 1: Check if visitor already exists
-
-
-
-    const exists = await checkVisitorExists(phone);
+    setLoading(true);
 
 
 
@@ -1338,219 +1345,237 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
 
 
-    if (exists) {
+    try {
 
 
 
-      showAlert(
-
-        '🔄 Already Registered',
-
-        'This visitor is already registered. Please check the details or contact support.',
-
-        'warning'
-
-      );
+      // âœ… STEP 1: Check if visitor already exists
 
 
+
+      const exists = await checkVisitorExists(phone);
+
+
+
+
+
+
+
+      if (exists) {
+
+
+
+        showAlert(
+
+          'ðŸ”„ Already Registered',
+
+          'This visitor is already registered. Please check the details or contact support.',
+
+          'warning'
+
+        );
+
+
+
+        setLoading(false);
+
+
+
+        return; // â›” STOP here â€” no POST call
+
+
+
+      }
+
+
+
+
+
+
+
+      // âœ… STEP 2: Safe to create new visitor - Using exact web admin logic
+
+      const leadData = {
+
+        full_name: fullName,
+
+        email: email.trim() || null,
+
+        phone,
+
+        organization: organization.trim() || null,
+
+        designation: designation.trim() || null,
+
+        city: city.trim() || null,
+
+        country: country.trim() || null,
+
+        interests: interests.trim() || null,
+
+        notes: notes.trim() || null,
+
+        follow_up_date: followUpDate, // Send as YYYY-MM-DD format like web admin
+
+        employee_id: user.id,
+
+        company_id: user.company_id, // Add company_id from user data
+
+      };
+
+
+
+      // Process data using exact web admin logic
+
+      const processedData = processLeadData(leadData);
+
+
+
+      console.log('Mobile lead data (raw):', JSON.stringify(leadData, null, 2));
+
+      console.log('Mobile lead data (processed):', JSON.stringify(processedData, null, 2));
+
+      console.log('API URL:', API_URL);
+
+
+
+      const response = await fetch(API_URL, {
+
+
+
+        method: 'POST',
+
+
+
+        headers: {
+
+
+
+          'Content-Type': 'application/json',
+
+
+
+          'Authorization': `Bearer ${finalToken}`,
+
+
+
+        },
+
+
+
+        body: JSON.stringify(processedData),
+
+
+
+      });
+
+
+
+      console.log('Response status:', response.status);
+
+      console.log('Response ok:', response.ok);
+
+
+
+      const data = await response.json();
+
+      console.log('Response data:', data);
+
+
+
+
+
+
+
+      if (response.status === 201) {
+
+
+
+        showAlert('âœ… Perfect!', 'New visitor has been successfully added to the system!', 'success', 'circle-only');
+
+
+
+        setFullName('');
+
+
+
+        setEmail('');
+
+
+
+        setPhone('');
+
+
+
+        setOrganization('');
+
+
+
+        setDesignation('');
+
+
+
+        setCity('');
+
+
+
+        setCountry('');
+
+
+
+        setInterests('');
+
+
+
+        setNotes('');
+
+
+
+        setFollowUpDate('');
+
+
+
+      } else {
+
+
+
+        showAlert('âŒ Registration Failed', data.error || 'Registration failed', 'error');
+
+
+
+      }
+
+
+
+    } catch (error: any) {
+
+      console.error('âŒ Submission error:', error);
+
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+
+      console.error('âŒ Error details:', {
+
+        message: errorMessage,
+
+        stack: error.stack,
+
+        url: API_URL,
+
+        timestamp: new Date().toISOString()
+
+      });
+
+      showAlert('ðŸ”¥ Network Error', `Failed to connect: ${errorMessage}. Please check if backend is running on ${API_URL}`, 'error', 'bounce');
+
+    } finally {
 
       setLoading(false);
 
-
-
-      return; // ⛔ STOP here — no POST call
-
-
-
     }
 
 
 
-
-
-
-
-    // ✅ STEP 2: Safe to create new visitor - Using exact web admin logic
-
-    const leadData = {
-
-      full_name: fullName,
-
-      email: email.trim() || null,
-
-      phone,
-
-      organization: organization.trim() || null,
-
-      designation: designation.trim() || null,
-
-      city: city.trim() || null,
-
-      country: country.trim() || null,
-
-      interests: interests.trim() || null,
-
-      notes: notes.trim() || null,
-
-      follow_up_date: followUpDate, // Send as YYYY-MM-DD format like web admin
-
-      employee_id: user.id,
-
-      company_id: user.company_id, // Add company_id from user data
-
-    };
-
-    
-
-    // Process data using exact web admin logic
-
-    const processedData = processLeadData(leadData);
-
-    
-
-    console.log('Mobile lead data (raw):', JSON.stringify(leadData, null, 2));
-
-    console.log('Mobile lead data (processed):', JSON.stringify(processedData, null, 2));
-
-    console.log('API URL:', API_URL);
-
-
-
-    const response = await fetch(API_URL, {
-
-
-
-      method: 'POST',
-
-
-
-      headers: {
-
-
-
-        'Content-Type': 'application/json',
-
-        'Authorization': `Bearer ${finalToken}`,
-
-
-
-      },
-
-
-
-      body: JSON.stringify(processedData),
-
-
-
-    });
-
-
-
-    console.log('Response status:', response.status);
-
-    console.log('Response ok:', response.ok);
-
-    
-
-    const data = await response.json();
-
-    console.log('Response data:', data);
-
-
-
-
-
-
-
-    if (response.status === 201) {
-
-
-
-      showAlert('✅ Perfect!', 'New visitor has been successfully added to the system!', 'success', 'circle-only');
-
-
-
-      setFullName('');
-
-
-
-      setEmail('');
-
-
-
-      setPhone('');
-
-
-
-      setOrganization('');
-
-
-
-      setDesignation('');
-
-
-
-      setCity('');
-
-
-
-      setCountry('');
-
-
-
-      setInterests('');
-
-
-
-      setNotes('');
-
-
-
-      setFollowUpDate('');
-
-
-
-    } else {
-
-
-
-      showAlert('❌ Registration Failed', data.error || 'Registration failed', 'error');
-
-
-
-    }
-
-
-
-  } catch (error: any) {
-
-    console.error('❌ Submission error:', error);
-
-    const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
-
-    console.error('❌ Error details:', {
-
-      message: errorMessage,
-
-      stack: error.stack,
-
-      url: API_URL,
-
-      timestamp: new Date().toISOString()
-
-    });
-
-    showAlert('🔥 Network Error', `Failed to connect: ${errorMessage}. Please check if backend is running on ${API_URL}`, 'error', 'bounce');
-
-  } finally {
-
-    setLoading(false);
-
-  }
-
-
-
-};
+  };
 
 
 
@@ -1574,7 +1599,7 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
       <StatusBar barStyle="dark-content" backgroundColor="#ffffff" />
 
-      <ScrollView 
+      <ScrollView
 
         contentContainerStyle={styles.scrollContainer}
 
@@ -1588,7 +1613,7 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
           <View style={styles.logoBox}>
 
-            <Text style={styles.logo}>+</Text>
+            <Icon name="account-plus" size={30} color="#ffffff" />
 
           </View>
 
@@ -1610,9 +1635,12 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
           <View style={styles.section}>
 
-            <Text style={styles.sectionTitle}>📱 Phone Verification</Text>
+            <View style={styles.sectionHeader}>
+              <Icon name="cellphone-check" size={20} color="#2563eb" />
+              <Text style={styles.sectionTitle}> Phone Verification</Text>
+            </View>
 
-            
+
 
             <View style={styles.inputContainer}>
 
@@ -1668,9 +1696,12 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
           <View style={styles.section}>
 
-            <Text style={styles.sectionTitle}>👤 Visitor Information</Text>
+            <View style={styles.sectionHeader}>
+              <Icon name="account" size={20} color="#2563eb" />
+              <Text style={styles.sectionTitle}> Visitor Information</Text>
+            </View>
 
-            
+
 
             <View style={styles.inputContainer}>
 
@@ -1724,9 +1755,12 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
           <View style={styles.section}>
 
-            <Text style={styles.sectionTitle}>Professional Details</Text>
+            <View style={styles.sectionHeader}>
+              <Icon name="briefcase" size={20} color="#2563eb" />
+              <Text style={styles.sectionTitle}> Professional Details</Text>
+            </View>
 
-            
+
 
             <View style={styles.inputContainer}>
 
@@ -1776,9 +1810,12 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
           <View style={styles.section}>
 
-            <Text style={styles.sectionTitle}>Location</Text>
+            <View style={styles.sectionHeader}>
+              <Icon name="map-marker" size={20} color="#2563eb" />
+              <Text style={styles.sectionTitle}> Location</Text>
+            </View>
 
-            
+
 
             <View style={styles.row}>
 
@@ -1832,9 +1869,12 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
           <View style={styles.section}>
 
-            <Text style={styles.sectionTitle}>Additional Information</Text>
+            <View style={styles.sectionHeader}>
+              <Icon name="information" size={20} color="#2563eb" />
+              <Text style={styles.sectionTitle}> Additional Information</Text>
+            </View>
 
-            
+
 
             <View style={styles.inputContainer}>
 
@@ -1856,11 +1896,11 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
                 </Text>
 
-                <Text style={styles.dropdownArrow}>▼</Text>
+                <Icon name="chevron-down" size={20} color="#9ca3af" />
 
               </TouchableOpacity>
 
-              
+
 
               {showInterestsDropdown && (
 
@@ -1923,24 +1963,28 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
             <View style={styles.inputContainer}>
 
               <Text style={styles.inputLabel}>Follow-up Date *</Text>
+              <TouchableOpacity
+                style={styles.datePickerButton}
+                onPress={showDatepicker}
+                activeOpacity={0.7}
+              >
+                <Text style={{ flex: 1, paddingHorizontal: 13, fontSize: 15, color: followUpDate ? '#333' : '#9ca3af', fontWeight: '500', textAlignVertical: 'center' }}>
+                  {followUpDate || 'Select follow-up date'}
+                </Text>
+                <Icon name="calendar-month-outline" size={22} color="#2563eb" style={styles.calendarIcon} />
+              </TouchableOpacity>
 
-              <TextInput
-
-                style={styles.input}
-
-                placeholder="YYYY-MM-DD"
-
-                value={followUpDate}
-
-                onChangeText={handleDateChange}
-
-                keyboardType="numeric"
-
-                maxLength={10}
-
-                placeholderTextColor="#9ca3af"
-
-              />
+              {showDatePicker && (
+                <DateTimePicker
+                  testID="dateTimePicker"
+                  value={date}
+                  mode="date"
+                  is24Hour={true}
+                  display="default"
+                  onChange={onDateChange}
+                  minimumDate={new Date()} // Disable previous dates
+                />
+              )}
 
               <View style={styles.quickDateButtons}>
 
@@ -2017,17 +2061,14 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
 
           <TouchableOpacity
-
             style={styles.logoutButton}
-
-            onPress={() => navigation.navigate('Login')}
-
+            onPress={handleLogout}
             activeOpacity={0.8}
-
           >
-
-            <Text style={styles.logoutButtonText}>Logout</Text>
-
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <Icon name="logout" size={20} color="#6b7280" style={{ marginRight: 8 }} />
+              <Text style={styles.logoutButtonText}>Logout</Text>
+            </View>
           </TouchableOpacity>
 
         </View>
@@ -2056,7 +2097,7 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
               ) : (
 
-                <ScrollView 
+                <ScrollView
 
                   style={{ maxHeight: 220 }}
 
@@ -2130,22 +2171,28 @@ export default function VisitorFormScreen({ navigation }: VisitorFormScreenProps
 
       )}
 
-      
+
 
       <CustomAlert
-
         visible={alert.visible}
-
         title={alert.title}
-
         message={alert.message}
-
         type={alert.type}
-
         animationType={alert.animationType}
-
         onClose={() => setAlert(prev => ({ ...prev, visible: false }))}
+      />
 
+      <CustomAlert
+        visible={logoutConfirmVisible}
+        title="Logout"
+        message="Are you sure you want to log out? This will end your current session."
+        type="warning"
+        animationType="slide"
+        showConfirm={true}
+        confirmText="Logout"
+        cancelText="Cancel"
+        onConfirm={handleConfirmLogout}
+        onClose={() => setLogoutConfirmVisible(false)}
       />
 
     </KeyboardAvoidingView>
@@ -2359,17 +2406,10 @@ const styles = StyleSheet.create({
 
 
   sectionTitle: {
-
     fontSize: 13,
-
     fontWeight: '800',
-
     color: '#1f2937',
-
-    marginBottom: 13,
-
     letterSpacing: -0.2,
-
   },
 
 
@@ -2399,25 +2439,17 @@ const styles = StyleSheet.create({
 
 
   input: {
-
     backgroundColor: '#f9fafb',
-
     borderWidth: 1,
-
     borderColor: '#e5e7eb',
-
     borderRadius: 9,
-
     paddingHorizontal: 13,
-
     paddingVertical: 11,
-
     fontSize: 15,
-
     color: '#1f2937',
-
     fontWeight: '500',
-
+    textAlignVertical: 'center',
+    minHeight: 48,
   },
 
 
@@ -2615,13 +2647,11 @@ const styles = StyleSheet.create({
 
 
   dropdownText: {
-
     fontSize: 14,
-
     color: '#1f2937',
-
     fontWeight: '500',
-
+    textAlignVertical: 'center',
+    paddingHorizontal: 13,
   },
 
 
@@ -2890,7 +2920,27 @@ const styles = StyleSheet.create({
 
   },
 
+
+
+  datePickerButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#f9fafb',
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+    borderRadius: 9,
+    minHeight: 48,
+  },
+
+  calendarIcon: {
+    marginRight: 13,
+  },
+
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 10,
+    gap: 8,
+  },
 });
-
-
-

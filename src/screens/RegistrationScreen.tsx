@@ -14,6 +14,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../navigation/AppNavigator';
 import { API_ENDPOINTS } from '../config/api';
 import CustomAlert from '../components/CustomAlert';
+import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 
 type RegistrationScreenProps = NativeStackScreenProps<RootStackParamList, 'Registration'>;
 
@@ -37,6 +38,8 @@ const RegistrationScreen: React.FC<RegistrationScreenProps> = () => {
     confirmPassword: '',
   });
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [alert, setAlert] = useState<{
     visible: boolean;
     title: string;
@@ -99,7 +102,7 @@ const RegistrationScreen: React.FC<RegistrationScreenProps> = () => {
     try {
       const API_URL = API_ENDPOINTS.REGISTER;
       console.log('Attempting registration to:', API_URL);
-      
+
       const response = await fetch(API_URL, {
         method: 'POST',
         headers: {
@@ -122,7 +125,7 @@ const RegistrationScreen: React.FC<RegistrationScreenProps> = () => {
         }, 3000);
       } else {
         const errorData = await response.json();
-        showAlert('🔒 Registration Failed', errorData.message || 'Unable to create account', 'error', 'bounce');
+        showAlert('🔒 Registration Failed', errorData.error || errorData.message || 'Unable to create account', 'error', 'bounce');
       }
     } catch (error) {
       console.error('Registration error:', error);
@@ -201,24 +204,48 @@ const RegistrationScreen: React.FC<RegistrationScreenProps> = () => {
 
           <View style={styles.inputContainer}>
             <Text style={styles.label}>Password</Text>
-            <TextInput
-              style={styles.input}
-              value={formData.password}
-              onChangeText={(value) => handleInputChange('password', value)}
-              placeholder="Enter your password"
-              secureTextEntry
-            />
+            <View style={styles.passwordContainer}>
+              <TextInput
+                style={styles.passwordInput}
+                value={formData.password}
+                onChangeText={(value) => handleInputChange('password', value)}
+                placeholder="Enter your password"
+                secureTextEntry={!showPassword}
+              />
+              <TouchableOpacity
+                onPress={() => setShowPassword(!showPassword)}
+                style={styles.eyeIcon}
+              >
+                <Icon
+                  name={showPassword ? "eye-off" : "eye"}
+                  size={22}
+                  color="#666"
+                />
+              </TouchableOpacity>
+            </View>
           </View>
 
           <View style={styles.inputContainer}>
             <Text style={styles.label}>Confirm Password</Text>
-            <TextInput
-              style={styles.input}
-              value={formData.confirmPassword}
-              onChangeText={(value) => handleInputChange('confirmPassword', value)}
-              placeholder="Confirm your password"
-              secureTextEntry
-            />
+            <View style={styles.passwordContainer}>
+              <TextInput
+                style={styles.passwordInput}
+                value={formData.confirmPassword}
+                onChangeText={(value) => handleInputChange('confirmPassword', value)}
+                placeholder="Confirm your password"
+                secureTextEntry={!showConfirmPassword}
+              />
+              <TouchableOpacity
+                onPress={() => setShowConfirmPassword(!showConfirmPassword)}
+                style={styles.eyeIcon}
+              >
+                <Icon
+                  name={showConfirmPassword ? "eye-off" : "eye"}
+                  size={22}
+                  color="#666"
+                />
+              </TouchableOpacity>
+            </View>
           </View>
 
           <TouchableOpacity
@@ -243,7 +270,7 @@ const RegistrationScreen: React.FC<RegistrationScreenProps> = () => {
           </TouchableOpacity>
         </View>
       </ScrollView>
-      
+
       <CustomAlert
         visible={alert.visible}
         title={alert.title}
@@ -334,6 +361,24 @@ const styles = StyleSheet.create({
     padding: 16,
     fontSize: 16,
     backgroundColor: '#f8f9fa',
+  },
+  passwordContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#e1e5e9',
+    borderRadius: 12,
+    backgroundColor: '#f8f9fa',
+  },
+  passwordInput: {
+    flex: 1,
+    padding: 16,
+    fontSize: 16,
+    color: '#333',
+  },
+  eyeIcon: {
+    padding: 10,
+    marginRight: 5,
   },
   signupButton: {
     backgroundColor: '#1e3a8a',

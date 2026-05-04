@@ -1,7 +1,5 @@
-// API Configuration
-// Using Render backend for production deployment
-
-export const API_BASE_URL = 'https://expo-lead-generation.onrender.com';
+// Using Render backend for production
+export const API_BASE_URL = 'https://expo-backend-jg0n.onrender.com';
 
 export const API_ENDPOINTS = {
   // User endpoints

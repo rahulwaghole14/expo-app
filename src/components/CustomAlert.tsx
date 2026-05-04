@@ -16,6 +16,10 @@ interface CustomAlertProps {
   type: 'success' | 'error' | 'warning' | 'info';
   animationType?: 'bounce' | 'slide' | 'zoom' | 'confetti' | 'check-with-sparkles' | 'circle-only' | 'small-tick';
   onClose: () => void;
+  showConfirm?: boolean;
+  onConfirm?: () => void;
+  confirmText?: string;
+  cancelText?: string;
 }
 
 const { width, height } = Dimensions.get('window');
@@ -27,6 +31,10 @@ const CustomAlert: React.FC<CustomAlertProps> = ({
   type,
   animationType = 'bounce',
   onClose,
+  showConfirm = false,
+  onConfirm,
+  confirmText = 'Confirm',
+  cancelText = 'Cancel',
 }) => {
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const scaleAnim = useRef(new Animated.Value(0.5)).current;
@@ -138,18 +146,19 @@ const CustomAlert: React.FC<CustomAlertProps> = ({
       // Start animations
       Animated.parallel(animations).start();
 
-      // Auto-hide for all alerts after 0.8 seconds
-      const autoHideTimer = setTimeout(() => {
-        Animated.timing(fadeAnim, {
-          toValue: 0,
-          duration: 200,
-          useNativeDriver: true,
-        }).start(() => {
-          onClose();
-        });
-      }, 2000);
-
-      return () => clearTimeout(autoHideTimer);
+      // Auto-hide for all alerts after 2 seconds, EXCEPT for confirmation alerts
+      if (!showConfirm) {
+        const autoHideTimer = setTimeout(() => {
+          Animated.timing(fadeAnim, {
+            toValue: 0,
+            duration: 200,
+            useNativeDriver: true,
+          }).start(() => {
+            onClose();
+          });
+        }, 2000);
+        return () => clearTimeout(autoHideTimer);
+      }
     }
   }, [visible, animationType, fadeAnim, scaleAnim, slideAnim]);
 
@@ -306,13 +315,37 @@ const CustomAlert: React.FC<CustomAlertProps> = ({
             <Text style={styles.message}>{message}</Text>
           </View>
 
-          <TouchableOpacity
-            style={[styles.button, { backgroundColor: getIconColor() }]}
-            onPress={onClose}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.buttonText}>OK</Text>
-          </TouchableOpacity>
+          <View style={styles.buttonContainer}>
+            {showConfirm ? (
+              <>
+                <TouchableOpacity
+                  style={[styles.button, styles.cancelButton]}
+                  onPress={onClose}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.cancelButtonText}>{cancelText}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.button, styles.confirmButton, { backgroundColor: getIconColor() }]}
+                  onPress={() => {
+                    if (onConfirm) onConfirm();
+                    onClose();
+                  }}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.buttonText}>{confirmText}</Text>
+                </TouchableOpacity>
+              </>
+            ) : (
+              <TouchableOpacity
+                style={[styles.button, { backgroundColor: getIconColor(), flex: 1 }]}
+                onPress={onClose}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.buttonText}>OK</Text>
+              </TouchableOpacity>
+            )}
+          </View>
         </Animated.View>
       </View>
     </Modal>
@@ -390,14 +423,32 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 20,
   },
+  buttonContainer: {
+    flexDirection: 'row',
+    gap: 12,
+  },
   button: {
     paddingVertical: 12,
-    paddingHorizontal: 24,
+    paddingHorizontal: 16,
     borderRadius: 8,
     alignItems: 'center',
+    flex: 1,
+  },
+  confirmButton: {
+    // backgroundColor set dynamically
+  },
+  cancelButton: {
+    backgroundColor: '#f3f4f6',
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
   },
   buttonText: {
     color: 'white',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  cancelButtonText: {
+    color: '#4b5563',
     fontSize: 16,
     fontWeight: '600',
   },
